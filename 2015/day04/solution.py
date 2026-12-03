@@ -3,14 +3,27 @@
 Paste your input into input.txt, then: aoc run 4 -y 2015
 """
 
-from aoc.utils import ints, lines
+import hashlib
+
+
+def find_hash_int(data: str, *, leading_zeros: int) -> int:
+    n = 0
+    zeros = "0" * leading_zeros
+
+    while True:
+        input = data + str(n)
+        result = hashlib.md5(input.encode()).hexdigest()
+        if result[:leading_zeros] == zeros:
+            break
+
+        n += 1
+
+    return n
 
 
 def part1(data: str) -> int | str:
-    rows = lines(data)
-    return 0
+    return find_hash_int(data, leading_zeros=5)
 
 
 def part2(data: str) -> int | str:
-    rows = lines(data)
-    return 0
+    return find_hash_int(data, leading_zeros=6)
