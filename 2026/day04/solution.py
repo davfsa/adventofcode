@@ -7,9 +7,7 @@ from aoc.utils import lines
 
 
 def calculate_cost(data: str) -> int:
-    data = [c for c in data]
-    data_len = len(data)
-    for group_count in range(1, data_len + 1):
+    for group_count in range(1, len(data) + 1):
         if all(
             len({c for c in data[j::group_count]} - {"?"}) <= 1
             for j in range(group_count)
