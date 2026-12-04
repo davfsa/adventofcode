@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import collections.abc
+import subprocess
 import time
 import tracemalloc
 
@@ -15,7 +16,9 @@ def day_arg(value: str | None, year: int) -> int:
         return int(value)
 
     if (day := today(year)) is None:
-        raise SystemExit(f"No {year} puzzle today (December 1-{last_day(year)}, US Eastern time); pass a day number.")
+        raise SystemExit(
+            f"No {year} puzzle today (December 1-{last_day(year)}, US Eastern time); pass a day number."
+        )
 
     return day
 
@@ -52,21 +55,46 @@ def cmd_init(args: argparse.Namespace) -> None:
     print(f"{args.year}: days 1-{last_day(args.year)} ready, {len(created)} new files")
 
 
+def cmd_submit(args: argparse.Namespace) -> None:
+    day = get_day(args.year, day_arg(args.day, args.year))
+    subprocess.run(["git", "add", day.path], check=True)
+    subprocess.run(
+        ["git", "commit", "-m", f"chore({args.year}): day {day.number}"], check=True
+    )
+
+    print(f"Commited {args.year}, day {day.number}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="aoc", description="Advent of Code helper")
     sub = parser.add_subparsers(required=True)
-    year_args = {"type": int, "default": latest_year(), "help": "puzzle year (default: latest AoC)"}
+    year_args = {
+        "type": int,
+        "default": latest_year(),
+        "help": "puzzle year (default: latest AoC)",
+    }
 
     r = sub.add_parser("run", help="run solution.py on input.txt")
     r.add_argument("day", nargs="?", help="day number (default: today)")
     r.add_argument("-y", "--year", **year_args)
     r.add_argument("--part", type=int, choices=[1, 2])
-    r.add_argument("--memory", action="store_true", help="also report peak memory (runs each part twice)")
+    r.add_argument(
+        "--memory",
+        action="store_true",
+        help="also report peak memory (runs each part twice)",
+    )
     r.set_defaults(func=cmd_run)
 
-    i = sub.add_parser("init", help="create day folders with stub solution.py and empty input.txt")
+    i = sub.add_parser(
+        "init", help="create day folders with stub solution.py and empty input.txt"
+    )
     i.add_argument("-y", "--year", **year_args)
     i.set_defaults(func=cmd_init)
+
+    c = sub.add_parser("commit", help="commit a specific day to git")
+    c.add_argument("day", nargs="?", help="day number (default: today)")
+    c.add_argument("-y", "--year", **year_args)
+    c.set_defaults(func=cmd_submit)
 
     args = parser.parse_args(argv)
     args.func(args)
