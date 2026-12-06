@@ -8,7 +8,13 @@ import subprocess
 import time
 import tracemalloc
 
+import requests
+
+from aoc.config import config
 from aoc.days import get_day, init_year, last_day, latest_year, today
+
+BASE_URL = "https://adventofcode.com"
+USER_AGENT = "Dav's AOC Helper/1.0 (+https://github.com/davfsa/adventofcode)"
 
 
 def day_arg(value: str | None, year: int) -> int:
@@ -65,6 +71,26 @@ def cmd_submit(args: argparse.Namespace) -> None:
     print(f"Commited {args.year}, day {day.number}")
 
 
+def cmd_get(args: argparse.Namespace) -> None:
+    if not config.session_cookie:
+        print("Session cookie not set in config.toml")
+        return
+
+    day = get_day(args.year, day_arg(args.day, args.year))
+
+    req = requests.get(
+        BASE_URL + f"/{day.year}/day/{day.number}/input",
+        headers={"User-Agent": USER_AGENT},
+        cookies={"session": config.session_cookie},
+    )
+    if req.status_code != 200:
+        print(f"Non 200 status code: {req.status_code} - {req.text}")
+        return
+
+    day.input_path.write_text(req.text)
+    print(f"{day.year}, day {day.number}: input written")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="aoc", description="Advent of Code helper")
     sub = parser.add_subparsers(required=True)
@@ -95,6 +121,11 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("day", nargs="?", help="day number (default: today)")
     c.add_argument("-y", "--year", **year_args)
     c.set_defaults(func=cmd_submit)
+
+    g = sub.add_parser("get", help="get the input for a specific day")
+    g.add_argument("day", nargs="?", help="day number (default: today)")
+    g.add_argument("-y", "--year", **year_args)
+    g.set_defaults(func=cmd_get)
 
     args = parser.parse_args(argv)
     args.func(args)

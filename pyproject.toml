@@ -2,7 +2,11 @@
 name = "aoc"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "confspec>=0.1.0",
+    "msgspec>=0.23.0",
+    "requests>=2.34.2",
+]
 
 [project.scripts]
 aoc = "aoc.cli:main"

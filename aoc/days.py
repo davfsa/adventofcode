@@ -35,7 +35,10 @@ def init_year(year: int, root: Path = REPO_ROOT) -> list[Path]:
         path = day_dir(year, day, root)
         path.mkdir(parents=True, exist_ok=True)
         solution = stub.replace("{year}", str(year)).replace("{day}", str(day))
-        for file, content in ((path / "solution.py", solution), (path / "input.txt", "")):
+        for file, content in (
+            (path / "solution.py", solution),
+            (path / "input.txt", ""),
+        ):
             if not file.exists():
                 file.write_text(content)
                 created.append(file)
@@ -49,19 +52,24 @@ class Day:
     path: Path
 
     @property
+    def input_path(self) -> Path:
+        return self.path / "input.txt"
+
+    @property
     def input_text(self) -> str:
-        path = self.path / "input.txt"
+        path = self.input_path
         text = path.read_text() if path.exists() else ""
         if not text.strip():
             raise SystemExit(
-                f"{path.relative_to(self.path.parent.parent)} is missing or empty: paste your "
-                f"input from https://adventofcode.com/{self.year}/day/{self.number}/input"
+                f"{path.relative_to(self.path.parent.parent)} is missing or empty. Run `aoc get`"
             )
         return text
 
     def load_solution(self) -> ModuleType:
         path = self.path / "solution.py"
-        spec = importlib.util.spec_from_file_location(f"aoc{self.year}_day{self.number:02d}_solution", path)
+        spec = importlib.util.spec_from_file_location(
+            f"aoc{self.year}_day{self.number:02d}_solution", path
+        )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
@@ -70,13 +78,18 @@ class Day:
 def today(year: int) -> int | None:
     """Today's puzzle number, if it's December 1-last_day of `year` in US Eastern time."""
     now = datetime.now(EASTERN)
-    return now.day if now.year == year and now.month == 12 and now.day <= last_day(year) else None
+    return (
+        now.day
+        if now.year == year and now.month == 12 and now.day <= last_day(year)
+        else None
+    )
 
 
 def get_day(year: int, day: int, root: Path = REPO_ROOT) -> Day:
     path = day_dir(year, day, root)
     if not path.exists():
-        raise SystemExit(f"Day {day} of {year} not found at {path}. Days run 1-{last_day(year)}.")
+        raise SystemExit(
+            f"Day {day} of {year} not found at {path}. Days run 1-{last_day(year)}."
+        )
 
     return Day(year, day, path)
-
